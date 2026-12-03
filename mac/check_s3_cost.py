@@ -12,8 +12,10 @@ Required IAM permissions (read-only):
   - ce:GetCostAndUsage
   - cloudwatch:GetMetricStatistics
 
-Config: reads notify settings from NOTIFY_CONF (default
-~/.nas_scripts/notify.conf) — same format as the NAS scripts' notify.conf:
+Config: reads BUCKET_NAME from ~/.nas_scripts/backup.conf (see
+config/backup.conf.example) and notify settings from ~/.nas_scripts/notify.conf
+(see config/notify.conf.example) — same format as the NAS scripts' configs:
+  BUCKET_NAME=your-bucket-name
   NTFY_TOPIC=your-private-topic-name
 and/or:
   WEBHOOK_URL=https://hooks.slack.com/services/...
@@ -23,10 +25,9 @@ Intended to run once a day via cron or launchd. See README for setup.
 import boto3
 import json
 import os
+import sys
 import urllib.request
 from datetime import date, timedelta
-
-BUCKET = "annaandmateophotosandbackup"
 
 # Alert if yesterday's S3 cost is more than this many times the trailing
 # daily average AND above the dollar floor (the floor avoids alerting on
@@ -40,12 +41,13 @@ STORAGE_JUMP_GB = 500
 STATE_DIR = os.path.expanduser("~/.nas_scripts")
 STATE_FILE = os.path.join(STATE_DIR, "last_storage_bytes.txt")
 NOTIFY_CONF = os.environ.get("NOTIFY_CONF", os.path.join(STATE_DIR, "notify.conf"))
+BACKUP_CONF = os.environ.get("BACKUP_CONF", os.path.join(STATE_DIR, "backup.conf"))
 
 
-def load_notify_conf():
+def load_conf(path):
     conf = {}
-    if os.path.exists(NOTIFY_CONF):
-        with open(NOTIFY_CONF) as f:
+    if os.path.exists(path):
+        with open(path) as f:
             for line in f:
                 line = line.strip()
                 if not line or line.startswith("#") or "=" not in line:
@@ -56,7 +58,7 @@ def load_notify_conf():
 
 
 def notify(message, priority="default"):
-    conf = load_notify_conf()
+    conf = load_conf(NOTIFY_CONF)
     if not conf:
         print(f"[no notify.conf found at {NOTIFY_CONF}] {message}")
         return
@@ -93,7 +95,7 @@ def get_daily_s3_cost(days=8):
     ]
 
 
-def get_bucket_storage_bytes():
+def get_bucket_storage_bytes(bucket):
     cw = boto3.client("cloudwatch", region_name="us-east-1")
     end = date.today()
     start = end - timedelta(days=4)
@@ -111,7 +113,7 @@ def get_bucket_storage_bytes():
             Namespace="AWS/S3",
             MetricName="BucketSizeBytes",
             Dimensions=[
-                {"Name": "BucketName", "Value": BUCKET},
+                {"Name": "BucketName", "Value": bucket},
                 {"Name": "StorageType", "Value": storage_type},
             ],
             StartTime=start.isoformat(),
@@ -145,8 +147,8 @@ def check_cost():
         )
 
 
-def check_storage_growth():
-    current_bytes = get_bucket_storage_bytes()
+def check_storage_growth(bucket):
+    current_bytes = get_bucket_storage_bytes(bucket)
     if not current_bytes:
         return
     os.makedirs(STATE_DIR, exist_ok=True)
@@ -166,8 +168,15 @@ def check_storage_growth():
 
 
 def main():
+    backup_conf = load_conf(BACKUP_CONF)
+    bucket = backup_conf.get("BUCKET_NAME")
+    if not bucket:
+        sys.exit(
+            f"BUCKET_NAME not set in {BACKUP_CONF}. "
+            f"Copy config/backup.conf.example there and fill it in."
+        )
     check_cost()
-    check_storage_growth()
+    check_storage_growth(bucket)
 
 
 if __name__ == "__main__":

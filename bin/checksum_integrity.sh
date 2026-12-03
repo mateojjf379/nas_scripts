@@ -25,7 +25,9 @@
 # weekly/monthly cron during low-usage hours — don't expect it to finish
 # in minutes.
 
-SRC="/share/User Homes/familiafabian"
+BACKUP_CONF="/usr/local/etc/mateo-scripts/backup.conf"
+[ -f "$BACKUP_CONF" ] && . "$BACKUP_CONF"
+SRC="${SRC_PATH:?Set SRC_PATH in backup.conf}"
 STATE_DIR="/usr/local/etc/mateo-scripts/checksums"
 MANIFEST="${STATE_DIR}/manifest.tsv"
 CORRUPT_LOG="${STATE_DIR}/corrupt-$(date +%Y%m%d-%H%M%S).txt"

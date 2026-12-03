@@ -1,6 +1,7 @@
 # Real secrets/config — never commit these. Only the .example versions are tracked.
 config/rclone.conf
 config/notify.conf
+config/backup.conf
 
 # Local state that doesn't belong in git
 *.log

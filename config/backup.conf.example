@@ -1,0 +1,15 @@
+# Copy this to backup.conf (on the NAS at
+# /usr/local/etc/mateo-scripts/backup.conf) and fill in your own values.
+#
+# Not a secret like rclone.conf/notify.conf, but there's no good reason to
+# publish your literal NAS share path or bucket name in a public repo
+# either, so it's gitignored the same way.
+#
+# This file gets `.`-sourced by POSIX sh, so quote any value containing
+# spaces (like a "User Homes" style path) — unquoted, sh splits it into
+# multiple words and the assignment breaks silently.
+
+RCLONE_REMOTE=your_remote_name
+SRC_PATH="/share/YOUR_SHARE_PATH"
+DST_PATH="your_remote_name:YOUR_BUCKET_NAME/YOUR_PATH_INSIDE_BUCKET"
+BUCKET_NAME=YOUR_BUCKET_NAME

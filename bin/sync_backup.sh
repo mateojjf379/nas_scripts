@@ -11,15 +11,16 @@
 #     standalone — do NOT point this at a path inside an app like Cloud
 #     Backup Center; if that app gets uninstalled, the binary goes with it)
 #   - an rclone.conf with an S3 remote configured (see config/rclone.conf.example)
-#
-# Edit SRC/DST/REMOTE for your own source path and bucket before using this
-# anywhere else.
+#   - a backup.conf with your own paths (see config/backup.conf.example)
 
 RCLONE="/usr/local/etc/mateo-scripts/bin/rclone"
 CONFIG="/usr/local/etc/mateo-scripts/rclone.conf"
-REMOTE="mateo_s3"
-SRC="/share/User Homes/familiafabian"
-DST="${REMOTE}:annaandmateophotosandbackup/User Homes/familiafabian"
+BACKUP_CONF="/usr/local/etc/mateo-scripts/backup.conf"
+[ -f "$BACKUP_CONF" ] && . "$BACKUP_CONF"
+
+REMOTE="${RCLONE_REMOTE:?Set RCLONE_REMOTE in backup.conf}"
+SRC="${SRC_PATH:?Set SRC_PATH in backup.conf}"
+DST="${DST_PATH:?Set DST_PATH in backup.conf}"
 LOGDIR="/usr/local/etc/mateo-scripts/logs"
 LOGFILE="${LOGDIR}/sync-$(date +%Y%m%d-%H%M%S).log"
 NOTIFY="$(dirname "$0")/notify.sh"

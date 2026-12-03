@@ -25,12 +25,15 @@ mac/
 config/
   rclone.conf.example     template — copy to rclone.conf, fill in, never commit
   notify.conf.example     template — copy to notify.conf, fill in, never commit
+  backup.conf.example     template — copy to backup.conf, fill in, never commit
   crontab.example         example NAS cron entries
 ```
 
-**No real credentials or webhook URLs live in this repo.** `rclone.conf`
-and `notify.conf` are gitignored; only their `.example` templates are
-tracked. Treat the real versions the same way you'd treat a password file.
+**No real credentials, bucket names, share paths, or webhook URLs live in
+this repo.** `rclone.conf`, `notify.conf`, and `backup.conf` are gitignored;
+only their `.example` templates are tracked, with placeholders instead of
+real values. Treat the real versions the same way you'd treat a password
+file — `rclone.conf` genuinely is one.
 
 ## Design choices worth knowing
 
@@ -144,8 +147,8 @@ installed, so clone this repo on your Mac and `scp` the files over instead:
 
 ```sh
 # From your Mac, inside a clone of this repo:
-scp bin/*.sh familiafabian@<nas-ip>:/tmp/
-ssh familiafabian@<nas-ip>
+scp bin/*.sh your-nas-user@<nas-ip>:/tmp/
+ssh your-nas-user@<nas-ip>
   sudo cp /tmp/sync_backup.sh /tmp/check_sync_health.sh /tmp/checksum_integrity.sh /tmp/notify.sh \
     /usr/local/etc/mateo-scripts/bin/
   sudo chmod 755 /usr/local/etc/mateo-scripts/bin/*.sh
@@ -162,14 +165,18 @@ sudo vi /usr/local/etc/mateo-scripts/rclone.conf   # fill in your access key / s
 sudo cp config/notify.conf.example /usr/local/etc/mateo-scripts/notify.conf
 sudo vi /usr/local/etc/mateo-scripts/notify.conf   # fill in your ntfy topic or webhook
 
+sudo cp config/backup.conf.example /usr/local/etc/mateo-scripts/backup.conf
+sudo vi /usr/local/etc/mateo-scripts/backup.conf   # fill in your share path, bucket, remote name
+
 # Lock down the credentials file
 sudo chmod 600 /usr/local/etc/mateo-scripts/rclone.conf
 sudo chown root:root /usr/local/etc/mateo-scripts/rclone.conf
 ```
 
-**Edit the source/destination paths** in `sync_backup.sh` (`SRC`, `DST`,
-`REMOTE`) to match your own share path and bucket — the versions in this
-repo point at my setup specifically.
+`sync_backup.sh` and `checksum_integrity.sh` both read their paths from
+`backup.conf` at runtime rather than having them hardcoded, so the scripts
+themselves stay generic and shareable — only `backup.conf` (gitignored)
+needs to know your actual share path and bucket name.
 
 **Add the cron entries** from `config/crontab.example`:
 
@@ -200,6 +207,9 @@ mkdir -p ~/.nas_scripts
 cp config/notify.conf.example ~/.nas_scripts/notify.conf
 # edit it with the same topic/webhook as the NAS
 
+cp config/backup.conf.example ~/.nas_scripts/backup.conf
+# edit it — this script only needs BUCKET_NAME set
+
 # make sure boto3 is available
 pip3 install boto3   # if not already installed
 
@@ -223,12 +233,12 @@ scheduled run, then check the next day that it landed in S3 with the right
 storage class:
 
 ```sh
-# on the NAS, before tonight's run
-echo "canary $(date)" > "/share/User Homes/familiafabian/.sync-test/canary-$(date +%Y%m%d).txt"
+# on the NAS, before tonight's run (path relative to your SRC_PATH in backup.conf)
+echo "canary $(date)" > "$SRC_PATH/.sync-test/canary-$(date +%Y%m%d).txt"
 
 # the next day, from anywhere with the right AWS credentials
 aws s3api head-object --bucket YOUR_BUCKET_NAME \
-  --key "User Homes/familiafabian/.sync-test/canary-YYYYMMDD.txt"
+  --key "YOUR_PATH_INSIDE_BUCKET/.sync-test/canary-YYYYMMDD.txt"
 # check LastModified and StorageClass in the output
 ```
 
