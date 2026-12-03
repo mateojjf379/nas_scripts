@@ -1,0 +1,15 @@
+# Example NAS crontab entries (root's crontab, typically at
+# /usr/builtin/etc/crontabs/root on ASUSTOR ADM). Add these lines with
+# `sudo crontab -e` or by editing that file directly, then restart crond
+# (`sudo /usr/sbin/crond`) if it doesn't pick up the change on its own.
+#
+# Nightly backup at 2:30 AM
+30 2 * * * /usr/local/etc/mateo-scripts/bin/sync_backup.sh
+
+# Watchdog at 3:15 AM — comfortably after the backup should have finished,
+# catches failures sync_backup.sh couldn't report on itself
+15 3 * * * /usr/local/etc/mateo-scripts/bin/check_sync_health.sh
+
+# Weekly integrity verify, Sunday 4 AM — only useful once you've run
+# checksum_integrity.sh --build at least once manually (see README)
+0 4 * * 0 /usr/local/etc/mateo-scripts/bin/checksum_integrity.sh --verify

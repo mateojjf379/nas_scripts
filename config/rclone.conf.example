@@ -1,0 +1,13 @@
+# Copy this to rclone.conf (same directory, on the NAS at
+# /usr/local/etc/mateo-scripts/rclone.conf) and fill in your own values.
+# NEVER commit the real rclone.conf — it holds live AWS credentials.
+#
+# access_key_id / secret_access_key come from an IAM user scoped to just
+# this bucket (see README for the exact policy and how to create them).
+
+[mateo_s3]
+type = s3
+provider = AWS
+access_key_id = YOUR_ACCESS_KEY_ID
+secret_access_key = YOUR_SECRET_ACCESS_KEY
+region = us-east-1
