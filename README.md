@@ -128,13 +128,17 @@ sudo mkdir -p /usr/local/etc/mateo-scripts/logs
 sudo mkdir -p /usr/local/etc/mateo-scripts/checksums
 ```
 
-**Install rclone standalone** (don't rely on any app's bundled copy):
+**Install rclone standalone** (don't rely on any app's bundled copy).
+Check your NAS's architecture first — `uname -m` — and use the matching
+build; an `amd64` binary silently won't run at all on an `arm64` box:
 
 ```sh
 cd /tmp
-curl -fsSL -o rclone.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+ARCH=amd64   # or arm64 — match whatever `uname -m` actually reports
+             # (x86_64 -> amd64, aarch64 -> arm64)
+curl -fsSL -o rclone.zip "https://downloads.rclone.org/rclone-current-linux-${ARCH}.zip"
 unzip -q -o rclone.zip
-DIR=$(find /tmp -maxdepth 1 -iname "rclone-*-linux-amd64" -type d | head -1)
+DIR=$(find /tmp -maxdepth 1 -iname "rclone-*-linux-${ARCH}" -type d | head -1)
 sudo cp "$DIR/rclone" /usr/local/etc/mateo-scripts/bin/rclone
 sudo chmod 755 /usr/local/etc/mateo-scripts/bin/rclone
 sudo chown root:root /usr/local/etc/mateo-scripts/bin/rclone

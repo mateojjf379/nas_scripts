@@ -24,19 +24,19 @@ TODAY=$(date +%Y%m%d)
 LOG=$(ls -1t "$LOGDIR"/sync-"$TODAY"-*.log 2>/dev/null | head -1)
 
 if [ -z "$LOG" ]; then
-  "$NOTIFY" "Backup watchdog: no sync log found for today ($TODAY). The nightly job may not have run at all — check cron and that the rclone binary still exists." high
+  "$NOTIFY" "[$(hostname)] Backup watchdog: no sync log found for today ($TODAY). The nightly job may not have run at all — check cron and that the rclone binary still exists." high
   exit 1
 fi
 
 RESULT_LINE=$(grep "^SYNC_RESULT" "$LOG")
 
 if [ -z "$RESULT_LINE" ]; then
-  "$NOTIFY" "Backup watchdog: $(basename "$LOG") exists but never finished — no SYNC_RESULT marker. It was likely killed mid-run or crashed." high
+  "$NOTIFY" "[$(hostname)] Backup watchdog: $(basename "$LOG") exists but never finished — no SYNC_RESULT marker. It was likely killed mid-run or crashed." high
   exit 1
 fi
 
 if [ "$RESULT_LINE" != "SYNC_RESULT exit_code=0" ]; then
-  "$NOTIFY" "Backup watchdog: $(basename "$LOG") reports $RESULT_LINE. Check the log for details." high
+  "$NOTIFY" "[$(hostname)] Backup watchdog: $(basename "$LOG") reports $RESULT_LINE. Check the log for details." high
   exit 1
 fi
 

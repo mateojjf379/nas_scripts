@@ -49,7 +49,7 @@ ls -1t "$LOGDIR"/sync-*.log 2>/dev/null | tail -n +31 | xargs -r rm -f
 
 if [ $EXIT_CODE -ne 0 ]; then
   echo "$(date): sync FAILED with exit code $EXIT_CODE" >> "${LOGDIR}/failures.log"
-  "$NOTIFY" "NAS backup FAILED (exit $EXIT_CODE). Check $LOGFILE" high
+  "$NOTIFY" "[$(hostname)] NAS backup FAILED (exit $EXIT_CODE). Check $LOGFILE" high
 fi
 
 exit $EXIT_CODE
